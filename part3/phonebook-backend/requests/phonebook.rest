@@ -1,0 +1,40 @@
+### 3.1 Get all persons
+GET http://localhost:3001/api/persons
+
+### 3.2 Get info
+GET http://localhost:3001/info
+
+### 3.3 Get single person (existing)
+GET http://localhost:3001/api/persons/1
+
+### 3.3 Get single person (404)
+GET http://localhost:3001/api/persons/999
+
+### 3.4 Delete person
+DELETE http://localhost:3001/api/persons/2
+
+### 3.5 Create valid person
+POST http://localhost:3001/api/persons
+Content-Type: application/json
+
+{
+  "name": "Grace Hopper",
+  "number": "045-9876543"
+}
+
+### 3.6 Create person - missing number (400)
+POST http://localhost:3001/api/persons
+Content-Type: application/json
+
+{
+  "name": "Alan Turing"
+}
+
+### 3.6 Create person - duplicate name (400)
+POST http://localhost:3001/api/persons
+Content-Type: application/json
+
+{
+  "name": "Arto Hellas",
+  "number": "040-000000"
+}
