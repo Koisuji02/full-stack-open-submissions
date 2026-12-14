@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node index.js",
     "dev": "node --watch index.js",
+    "lint": "eslint .",
     "build:ui": "powershell -Command \"if (Test-Path dist) { Remove-Item -Recurse -Force dist }; Set-Location ../../part2/phonebook; npm run build; Copy-Item -Recurse dist ../../part3/phonebook-backend/dist\"",
     "deploy:full": "npm run build:ui && git add . && git commit -m \"Update frontend production build\" && git push",
     "test": "echo \"Error: no test specified\" && exit 1"
@@ -14,7 +15,15 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "dotenv": "^18.0.10",
     "express": "^5.3.0",
+    "mongoose": "^9.13.5",
     "morgan": "^1.12.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@stylistic/eslint-plugin": "^6.1.0",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0"
   }
 }

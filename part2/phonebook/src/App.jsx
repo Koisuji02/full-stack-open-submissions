@@ -57,12 +57,16 @@ const App = () => {
           setNewNumber('')
           notify(`Updated number for ${returnedPerson.name}`, 'success')
         })
-        .catch(() => {
-          notify(
-            `Information of ${existingPerson.name} has already been removed from server`,
-            'error'
-          )
-          setPersons(persons.filter(person => person.id !== existingPerson.id))
+        .catch(error => {
+          if (error.response?.data?.error) {
+            notify(error.response.data.error, 'error')
+          } else {
+            notify(
+              `Information of ${existingPerson.name} has already been removed from server`,
+              'error'
+            )
+            setPersons(persons.filter(person => person.id !== existingPerson.id))
+          }
         })
       return
     }
@@ -79,6 +83,11 @@ const App = () => {
         setNewName('')
         setNewNumber('')
         notify(`Added ${returnedPerson.name}`, 'success')
+      })
+      .catch(error => {
+        const errorMessage =
+          error.response?.data?.error || 'Failed to add person'
+        notify(errorMessage, 'error')
       })
   }
 

@@ -38,3 +38,36 @@ Content-Type: application/json
   "name": "Arto Hellas",
   "number": "040-000000"
 }
+
+### 3.13 Get all persons
+GET http://localhost:3001/api/persons
+
+### 3.18 Get info
+GET http://localhost:3001/info
+
+### 3.14 Create person
+POST http://localhost:3001/api/persons
+Content-Type: application/json
+
+{
+  "name": "Grace Hopper",
+  "number": "045-9876543"
+}
+
+### 3.18 Get single person (sostituisci con un ID reale copiato dalla GET)
+GET http://localhost:3001/api/persons/65f1a2b3c4d5e6f7a8b9c0d1
+
+### 3.16 Get single person - malformatted ID (400 CastError)
+GET http://localhost:3001/api/persons/someInvalidId
+
+### 3.17 Update person number (sostituisci con un ID reale)
+PUT http://localhost:3001/api/persons/65f1a2b3c4d5e6f7a8b9c0d1
+Content-Type: application/json
+
+{
+  "name": "Grace Hopper",
+  "number": "040-1112223"
+}
+
+### 3.15 Delete person (sostituisci con un ID reale)
+DELETE http://localhost:3001/api/persons/65f1a2b3c4d5e6f7a8b9c0d1

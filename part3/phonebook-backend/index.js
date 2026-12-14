@@ -1,107 +1,95 @@
+require('dotenv').config()
 const express = require('express')
 const morgan = require('morgan')
+const Person = require('./models/person')
 
 const app = express()
 
 app.use(express.static('dist'))
-
 app.use(express.json())
 
-// Token personalizzato Morgan (Esercizio 3.8)
 morgan.token('body', (req) => {
   return req.method === 'POST' ? JSON.stringify(req.body) : ''
 })
 
-// Formato 'tiny' + payload POST (Esercizi 3.7 - 3.8)
 app.use(
   morgan(':method :url :status :res[content-length] - :response-time ms :body')
 )
 
-let persons = [
-  {
-    id: '1',
-    name: 'Arto Hellas',
-    number: '040-123456',
-  },
-  {
-    id: '2',
-    name: 'Ada Lovelace',
-    number: '39-44-5323523',
-  },
-  {
-    id: '3',
-    name: 'Dan Abramov',
-    number: '12-43-234345',
-  },
-  {
-    id: '4',
-    name: 'Mary Poppendieck',
-    number: '39-23-6423122',
-  },
-]
-
-// 3.1: Lista completa
-app.get('/api/persons', (request, response) => {
-  response.json(persons)
-})
-
-// 3.2: Pagina /info
-app.get('/info', (request, response) => {
-  const count = persons.length
-  const timestamp = new Date().toString()
-  response.send(
-    `<p>Phonebook has info for ${count} people</p><p>${timestamp}</p>`
-  )
-})
-
-// 3.3: Singolo contatto
-app.get('/api/persons/:id', (request, response) => {
-  const id = request.params.id
-  const person = persons.find((p) => p.id === id)
-
-  if (person) {
-    response.json(person)
-  } else {
-    response.status(404).end()
-  }
-})
-
-// 3.4: Eliminazione contatto
-app.delete('/api/persons/:id', (request, response) => {
-  const id = request.params.id
-  persons = persons.filter((p) => p.id !== id)
-
-  response.status(204).end()
-})
-
-// 3.5 & 3.6: Creazione contatto con ID casuale e validazione
-app.post('/api/persons', (request, response) => {
-  const body = request.body
-
-  if (!body.name || !body.number) {
-    return response.status(400).json({
-      error: 'name or number missing',
+app.get('/api/persons', (request, response, next) => {
+  Person.find({})
+    .then((persons) => {
+      response.json(persons)
     })
-  }
+    .catch((error) => next(error))
+})
 
-  const nameExists = persons.some(
-    (p) => p.name.trim().toLowerCase() === body.name.trim().toLowerCase()
-  )
-
-  if (nameExists) {
-    return response.status(400).json({
-      error: 'name must be unique',
+app.get('/info', (request, response, next) => {
+  Person.countDocuments({})
+    .then((count) => {
+      const timestamp = new Date().toString()
+      response.send(
+        `<p>Phonebook has info for ${count} people</p><p>${timestamp}</p>`
+      )
     })
-  }
+    .catch((error) => next(error))
+})
 
-  const newPerson = {
-    id: String(Math.floor(Math.random() * 1_000_000_000)),
-    name: body.name.trim(),
-    number: body.number.trim(),
-  }
+app.get('/api/persons/:id', (request, response, next) => {
+  Person.findById(request.params.id)
+    .then((person) => {
+      if (person) {
+        response.json(person)
+      } else {
+        response.status(404).end()
+      }
+    })
+    .catch((error) => next(error))
+})
 
-  persons = persons.concat(newPerson)
-  response.json(newPerson)
+app.post('/api/persons', (request, response, next) => {
+  const { name, number } = request.body
+
+  const person = new Person({
+    name: name ? name.trim() : name,
+    number: number ? number.trim() : number,
+  })
+
+  person
+    .save()
+    .then((savedPerson) => {
+      response.json(savedPerson)
+    })
+    .catch((error) => next(error))
+})
+
+app.put('/api/persons/:id', (request, response, next) => {
+  const { name, number } = request.body
+
+  Person.findById(request.params.id)
+    .then((person) => {
+      if (!person) {
+        return response.status(404).end()
+      }
+
+      if (name !== undefined) {
+        person.name = name.trim()
+      }
+      person.number = number ? number.trim() : number
+
+      return person.save().then((updatedPerson) => {
+        response.json(updatedPerson)
+      })
+    })
+    .catch((error) => next(error))
+})
+
+app.delete('/api/persons/:id', (request, response, next) => {
+  Person.findByIdAndDelete(request.params.id)
+    .then(() => {
+      response.status(204).end()
+    })
+    .catch((error) => next(error))
 })
 
 const unknownEndpoint = (request, response) => {
@@ -109,6 +97,20 @@ const unknownEndpoint = (request, response) => {
 }
 
 app.use(unknownEndpoint)
+
+const errorHandler = (error, request, response, next) => {
+  console.error(error.message)
+
+  if (error.name === 'CastError') {
+    return response.status(400).send({ error: 'malformatted id' })
+  } else if (error.name === 'ValidationError') {
+    return response.status(400).json({ error: error.message })
+  }
+
+  next(error)
+}
+
+app.use(errorHandler)
 
 const PORT = process.env.PORT || 3001
 app.listen(PORT, () => {
