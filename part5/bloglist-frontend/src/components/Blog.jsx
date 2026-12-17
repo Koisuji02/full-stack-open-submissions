@@ -1,61 +1,72 @@
-import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import {
+  Button,
+  Card,
+  CardActions,
+  CardContent,
+  Link as MuiLink,
+  Typography,
+} from '@mui/material'
 
-const Blog = ({ blog, handleLike, handleDelete, currentUser }) => {
-  const [showDetails, setShowDetails] = useState(false)
+const Blog = ({ blog, currentUser, handleLike, handleDelete }) => {
+  const navigate = useNavigate()
 
-  const blogStyle = {
-    paddingTop: 10,
-    paddingLeft: 4,
-    paddingBottom: 6,
-    border: 'solid',
-    borderWidth: 1,
-    marginBottom: 5,
+  if (!blog) {
+    return null
   }
 
-  const removeButtonStyle = {
-    backgroundColor: '#3b82f6',
-    color: 'white',
-    border: 'none',
-    borderRadius: 4,
-    padding: '2px 8px',
-    cursor: 'pointer',
-  }
-
+  const isAuthenticated = Boolean(currentUser)
   const canDelete =
-    currentUser &&
+    isAuthenticated &&
     blog.user &&
     blog.user.username === currentUser.username
 
+  const onDeleteClick = async () => {
+    const deleted = await handleDelete(blog)
+    if (deleted !== false) {
+      navigate('/')
+    }
+  }
+
   return (
-    <div style={blogStyle} className="blog">
-      <div className="blog-summary">
-        {blog.title} {blog.author}{' '}
-        <button type="button" onClick={() => setShowDetails(!showDetails)}>
-          {showDetails ? 'hide' : 'view'}
-        </button>
-      </div>
-      {showDetails && (
-        <div className="blog-details">
-          <div>{blog.url}</div>
-          <div>
-            likes {blog.likes}{' '}
-            <button type="button" onClick={() => handleLike(blog)}>
-              like
-            </button>
-          </div>
-          <div>{blog.user?.name || blog.user?.username}</div>
+    <Card variant="outlined" sx={{ mt: 3, maxWidth: 640 }} className="blog">
+      <CardContent>
+        <Typography variant="h5" component="h2" gutterBottom>
+          {blog.title}
+        </Typography>
+        <Typography variant="subtitle1" color="text.secondary" gutterBottom>
+          by {blog.author}
+        </Typography>
+        <Typography variant="body1" sx={{ mb: 1 }}>
+          <MuiLink href={blog.url} target="_blank" rel="noreferrer">
+            {blog.url}
+          </MuiLink>
+        </Typography>
+        <Typography variant="body1" sx={{ mb: 1 }}>
+          likes {blog.likes}
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          added by {blog.user?.name || blog.user?.username}
+        </Typography>
+      </CardContent>
+      {isAuthenticated && (
+        <CardActions sx={{ px: 2, pb: 2 }}>
+          <Button variant="contained" size="small" onClick={() => handleLike(blog)}>
+            like
+          </Button>
           {canDelete && (
-            <button
-              type="button"
-              style={removeButtonStyle}
-              onClick={() => handleDelete(blog)}
+            <Button
+              variant="outlined"
+              color="error"
+              size="small"
+              onClick={onDeleteClick}
             >
               remove
-            </button>
+            </Button>
           )}
-        </div>
+        </CardActions>
       )}
-    </div>
+    </Card>
   )
 }
 

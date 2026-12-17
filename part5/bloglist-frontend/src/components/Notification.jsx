@@ -1,24 +1,16 @@
+import { Alert } from '@mui/material'
+
 const Notification = ({ notification }) => {
   if (!notification || !notification.message) {
     return null
   }
 
-  const isError = notification.type === 'error'
-  const style = {
-    color: isError ? '#b91c1c' : '#15803d',
-    background: isError ? '#fef2f2' : '#f0fdf4',
-    fontSize: '18px',
-    borderStyle: 'solid',
-    borderColor: isError ? '#ef4444' : '#22c55e',
-    borderRadius: '5px',
-    padding: '10px',
-    marginBottom: '12px',
-  }
+  const severity = notification.type === 'error' ? 'error' : 'success'
 
   return (
-    <div style={style}>
+    <Alert severity={severity} sx={{ mt: 2, mb: 2 }}>
       {notification.message}
-    </div>
+    </Alert>
   )
 }
 
