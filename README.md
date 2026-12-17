@@ -2,6 +2,7 @@
 
 ![Cover](cover.jpg)
 
+## Description
 Repository containing exercises and projects completed for the **Full Stack Open** course (University of Helsinki).
 
 ## Repository Structure
