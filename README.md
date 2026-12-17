@@ -1,4 +1,6 @@
-# Full Stack Open — Submissions
+# Full Stack Open - Submissions
+
+![Cover](cover.jpg)
 
 Repository containing exercises and projects completed for the **Full Stack Open** course (University of Helsinki).
 
