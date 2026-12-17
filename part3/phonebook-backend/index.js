@@ -1,118 +1,80 @@
-require('dotenv').config()
+const path = require('path')
+require('dotenv').config({
+  path: path.resolve(__dirname, '../../atlas-credentials.env'),
+})
+
 const express = require('express')
-const morgan = require('morgan')
-const Person = require('./models/person')
+const mongoose = require('mongoose')
 
 const app = express()
-
-app.use(express.static('dist'))
 app.use(express.json())
 
-morgan.token('body', (req) => {
-  return req.method === 'POST' ? JSON.stringify(req.body) : ''
+const clean = (val) => (val || '').replace(/^"|"$/g, '').trim()
+const user = encodeURIComponent(clean(process.env.MONGODB_USERNAME))
+const pass = encodeURIComponent(clean(process.env.MONGODB_PASSWORD))
+const rawUri = clean(process.env.MONGODB_URI)
+
+let mongoUrl = rawUri
+  .replace('<username>', user)
+  .replace('<MONGODB_USERNAME>', user)
+  .replace('<password>', pass)
+  .replace('<MONGODB_PASSWORD>', pass)
+
+if (/mongodb(\+srv)?:\/\/[^/]+\/[^?]+/.test(mongoUrl)) {
+  mongoUrl = mongoUrl.replace(/(mongodb(?:\+srv)?:\/\/[^/]+\/)[^?]+/, '$1phonebookApp')
+} else if (mongoUrl.includes('/?')) {
+  mongoUrl = mongoUrl.replace('/?', '/phonebookApp?')
+} else if (mongoUrl.includes('?')) {
+  mongoUrl = mongoUrl.replace('?', '/phonebookApp?')
+} else if (mongoUrl) {
+  mongoUrl = `${mongoUrl.replace(/\/$/, '')}/phonebookApp`
+}
+
+mongoose.set('strictQuery', false)
+mongoose.connect(mongoUrl)
+  .then(() => console.log('connected to MongoDB'))
+  .catch((error) => console.log('error connecting to MongoDB:', error.message))
+
+const personSchema = new mongoose.Schema({
+  name: { type: String, minLength: 3, required: true },
+  number: { type: String, required: true },
 })
 
-app.use(
-  morgan(':method :url :status :res[content-length] - :response-time ms :body')
-)
-
-app.get('/api/persons', (request, response, next) => {
-  Person.find({})
-    .then((persons) => {
-      response.json(persons)
-    })
-    .catch((error) => next(error))
+personSchema.set('toJSON', {
+  transform: (document, returnedObject) => {
+    returnedObject.id = returnedObject._id.toString()
+    delete returnedObject._id
+    delete returnedObject.__v
+  },
 })
 
-app.get('/info', (request, response, next) => {
-  Person.countDocuments({})
-    .then((count) => {
-      const timestamp = new Date().toString()
-      response.send(
-        `<p>Phonebook has info for ${count} people</p><p>${timestamp}</p>`
-      )
-    })
-    .catch((error) => next(error))
-})
+const Person = mongoose.model('Person', personSchema)
 
-app.get('/api/persons/:id', (request, response, next) => {
-  Person.findById(request.params.id)
-    .then((person) => {
-      if (person) {
-        response.json(person)
-      } else {
-        response.status(404).end()
-      }
-    })
-    .catch((error) => next(error))
+app.get('/api/persons', (request, response) => {
+  Person.find({}).then((persons) => {
+    response.json(persons)
+  })
 })
 
 app.post('/api/persons', (request, response, next) => {
   const { name, number } = request.body
-
-  const person = new Person({
-    name: name ? name.trim() : name,
-    number: number ? number.trim() : number,
-  })
-
-  person
-    .save()
-    .then((savedPerson) => {
-      response.json(savedPerson)
-    })
+  const person = new Person({ name, number })
+  person.save()
+    .then((savedPerson) => response.status(201).json(savedPerson))
     .catch((error) => next(error))
 })
 
-app.put('/api/persons/:id', (request, response, next) => {
-  const { name, number } = request.body
-
-  Person.findById(request.params.id)
-    .then((person) => {
-      if (!person) {
-        return response.status(404).end()
-      }
-
-      if (name !== undefined) {
-        person.name = name.trim()
-      }
-      person.number = number ? number.trim() : number
-
-      return person.save().then((updatedPerson) => {
-        response.json(updatedPerson)
-      })
-    })
-    .catch((error) => next(error))
-})
-
-app.delete('/api/persons/:id', (request, response, next) => {
-  Person.findByIdAndDelete(request.params.id)
-    .then(() => {
-      response.status(204).end()
-    })
-    .catch((error) => next(error))
-})
-
-const unknownEndpoint = (request, response) => {
-  response.status(404).send({ error: 'unknown endpoint' })
-}
-
-app.use(unknownEndpoint)
-
-const errorHandler = (error, request, response, next) => {
-  console.error(error.message)
-
+app.use((error, request, response, next) => {
   if (error.name === 'CastError') {
     return response.status(400).send({ error: 'malformatted id' })
-  } else if (error.name === 'ValidationError') {
+  }
+  if (error.name === 'ValidationError') {
     return response.status(400).json({ error: error.message })
   }
-
   next(error)
-}
+})
 
-app.use(errorHandler)
-
-const PORT = process.env.PORT || 3001
+const PORT = clean(process.env.PORT) || 3001
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`)
 })

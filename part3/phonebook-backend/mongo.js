@@ -1,17 +1,32 @@
+const path = require('path')
 const mongoose = require('mongoose')
+require('dotenv').config({
+  path: path.resolve(__dirname, '../../atlas-credentials.env'),
+})
 
-if (process.argv.length < 3) {
-  console.log('give password as argument')
-  process.exit(1)
+const clean = (val) => (val || '').replace(/^"|"$/g, '').trim()
+const user = encodeURIComponent(clean(process.env.MONGODB_USERNAME))
+const pass = encodeURIComponent(clean(process.env.MONGODB_PASSWORD))
+const rawUri = clean(process.env.MONGODB_URI)
+
+let url = rawUri
+  .replace('<username>', user)
+  .replace('<MONGODB_USERNAME>', user)
+  .replace('<password>', pass)
+  .replace('<MONGODB_PASSWORD>', pass)
+
+if (/mongodb(\+srv)?:\/\/[^/]+\/[^?]+/.test(url)) {
+  url = url.replace(/(mongodb(?:\+srv)?:\/\/[^/]+\/)[^?]+/, '$1phonebookApp')
+} else if (url.includes('/?')) {
+  url = url.replace('/?', '/phonebookApp?')
+} else if (url.includes('?')) {
+  url = url.replace('?', '/phonebookApp?')
+} else if (url) {
+  url = `${url.replace(/\/$/, '')}/phonebookApp`
 }
 
-const password = process.argv[2]
-
-// Sostituisci cluster0.SOSTITUISCI.mongodb.net e appName quando Atlas torna disponibile
-const url = `mongodb+srv://fullstack:${password}@cluster0.SOSTITUISCI.mongodb.net/phonebookApp?retryWrites=true&w=majority&appName=Cluster0`
-
 mongoose.set('strictQuery', false)
-mongoose.connect(url, { family: 4 })
+mongoose.connect(url)
 
 const personSchema = new mongoose.Schema({
   name: String,
@@ -39,6 +54,6 @@ if (process.argv.length === 3) {
     mongoose.connection.close()
   })
 } else {
-  console.log('usage: node mongo.js <password> [name] [number]')
+  console.log('Usage: node mongo.js <password> [<name> <number>]')
   mongoose.connection.close()
 }
